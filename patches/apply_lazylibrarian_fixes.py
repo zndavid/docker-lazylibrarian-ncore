@@ -17,8 +17,12 @@ def patch_formatter(app_root: Path) -> None:
 
     old = """    else:  # replace with specified char (use '_' for goodreads author names)\n        stripped = stripped.encode('ASCII', 'replace')  # replaces with '?'\n        if not isinstance(only_ascii, bool):\n            stripped = stripped.replace(b'?', make_bytestr(str(only_ascii)[0]))\n"""
     new = """    else:\n        if only_ascii is False:\n            # Preserve Unicode while recomposing characters split by NFKD normalization.\n            stripped = unicodedata.normalize('NFC', stripped).encode('utf-8')\n        else:\n            # Non-boolean values select the replacement character.\n            stripped = stripped.encode('ASCII', 'replace')\n            stripped = stripped.replace(b'?', make_bytestr(str(only_ascii)[0]))\n"""
-
     source = replace_once(source, old, new, "formatter unicode patch")
+
+    old = """            if ((ch == '\\xC2') | (ch == '\\xC3')) & ((chx >= '\\xA0') & (chx <= '\\xFF')):\n                return name, 'UTF-8'\n"""
+    new = """            if ((ch == '\\xC2') | (ch == '\\xC3')) & ((chx >= '\\x80') & (chx <= '\\xBF')):\n                return name, 'UTF-8'\n"""
+    source = replace_once(source, old, new, "UTF-8 continuation-byte detection patch")
+
     compile(source, str(path), "exec")
     path.write_text(source, encoding="utf-8")
 
