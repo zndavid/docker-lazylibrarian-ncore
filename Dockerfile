@@ -11,6 +11,8 @@ ARG LAZYLIBRARIAN_COMMIT
 LABEL build_version="Linuxserver.io version:- ${VERSION} Build-date:- ${BUILD_DATE}"
 LABEL maintainer="chbmb"
 
+COPY patches/apply_lazylibrarian_fixes.py /tmp/apply_lazylibrarian_fixes.py
+
 RUN \
   echo "**** install build packages ****" && \
   apt-get update && \
@@ -39,6 +41,7 @@ RUN \
   tar xf \
     /tmp/lazylibrarian.tar.gz -C \
     /app/lazylibrarian --strip-components=1 && \
+  python3 /tmp/apply_lazylibrarian_fixes.py /app/lazylibrarian && \
   cd /app/lazylibrarian && \
   python3 -m venv /lsiopy && \
   pip install -U --no-cache-dir \
